@@ -17,6 +17,14 @@ export const PANEL_Y = 118;
 
 const INK = '#263238';
 
+function shadeHex(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, Math.max(0, Math.round(((n >> 16) & 255) * f)));
+  const g = Math.min(255, Math.max(0, Math.round(((n >> 8) & 255) * f)));
+  const b = Math.min(255, Math.max(0, Math.round((n & 255) * f)));
+  return 'rgb(' + r + ',' + g + ',' + b + ')';
+}
+
 function rr(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -42,19 +50,48 @@ function fmtTime(sec) {
 
 export function drawSceneBackground(ctx, scene, ox, oy, seedText) {
   const rng = makeRng(seedText + '-bg');
-  // wall + band + floor
-  ctx.fillStyle = scene.wall;
+  // wall + band + floor (v2: gradient wall, wainscot panelling,
+  // perspective floor boards — depth layers, brightness held)
+  const floorTop = oy + PANEL_H * 0.62;
+  const wallGrad = ctx.createLinearGradient(ox, oy, ox, floorTop);
+  wallGrad.addColorStop(0, shadeHex(scene.wall, 1.05));
+  wallGrad.addColorStop(0.7, scene.wall);
+  wallGrad.addColorStop(1, shadeHex(scene.wall, 0.99));
+  ctx.fillStyle = wallGrad;
   ctx.fillRect(ox, oy, PANEL_W, PANEL_H * 0.62);
-  ctx.fillStyle = scene.wallBand;
-  ctx.fillRect(ox, oy + PANEL_H * 0.62 - 14, PANEL_W, 14);
-  ctx.fillStyle = scene.floor;
-  ctx.fillRect(ox, oy + PANEL_H * 0.62, PANEL_W, PANEL_H * 0.38);
-  ctx.strokeStyle = 'rgba(90,55,20,0.35)';
-  ctx.lineWidth = 2;
-  for (let i = 1; i < 6; i++) {
+  // wainscot panel lines
+  ctx.strokeStyle = 'rgba(120,80,30,0.13)';
+  ctx.lineWidth = 3;
+  for (let i = 1; i < 8; i++) {
     ctx.beginPath();
-    ctx.moveTo(ox, oy + PANEL_H * 0.62 + i * 28);
-    ctx.lineTo(ox + PANEL_W, oy + PANEL_H * 0.62 + i * 28);
+    ctx.moveTo(ox + i * 70, oy + 44);
+    ctx.lineTo(ox + i * 70, floorTop - 14);
+    ctx.stroke();
+  }
+  ctx.fillStyle = scene.wallBand;
+  ctx.fillRect(ox, floorTop - 14, PANEL_W, 14);
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.fillRect(ox, floorTop - 14, PANEL_W, 2);
+  ctx.fillStyle = 'rgba(90,55,20,0.25)';
+  ctx.fillRect(ox, floorTop, PANEL_W, 4);
+  // floor boards: alternating light bands + converging seams
+  for (let i = 0; i < 7; i++) {
+    ctx.fillStyle = shadeHex(scene.floor, scene.boss ? (i % 2 ? 1.28 : 1.38) : (i % 2 ? 1.10 : 1.20));
+    ctx.fillRect(ox, floorTop + i * 25, PANEL_W, 25);
+  }
+  ctx.strokeStyle = 'rgba(90,55,20,0.30)';
+  ctx.lineWidth = 2;
+  for (let i = 1; i < 7; i++) {
+    ctx.beginPath();
+    ctx.moveTo(ox, floorTop + i * 25);
+    ctx.lineTo(ox + PANEL_W, floorTop + i * 25);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(90,55,20,0.18)';
+  for (let i = 0; i <= 7; i++) {
+    ctx.beginPath();
+    ctx.moveTo(ox + 40 + i * 72, floorTop);
+    ctx.lineTo(ox + i * 84 - 24, oy + PANEL_H);
     ctx.stroke();
   }
   // wallpaper dots (bright texture)
@@ -94,31 +131,98 @@ export function drawSceneBackground(ctx, scene, ox, oy, seedText) {
     ctx.fillStyle = scene.accent;
     ctx.fillRect(wx - 6, wy - 6, 22, wh + 12);
     ctx.fillRect(wx + ww - 16, wy - 6, 22, wh + 12);
+    ctx.fillStyle = shadeHex(scene.accent, 0.78);
+    ctx.fillRect(wx + 12, wy - 6, 4, wh + 12);
+    ctx.fillRect(wx + ww - 10, wy - 6, 4, wh + 12);
     ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(wx, wy + wh * 0.55); ctx.lineTo(wx + ww, wy + wh * 0.55); ctx.stroke();
+    // sill + shadow
+    ctx.fillStyle = '#8a5a2b';
+    ctx.fillRect(wx - 10, wy + wh + 6, ww + 20, 7);
+    ctx.fillStyle = 'rgba(90,55,20,0.20)';
+    ctx.fillRect(wx - 6, wy + wh + 13, ww + 12, 6);
   }
-  // shelves with brackets + jars between objects
+  // shelves with brackets, lit top edge + soft shadow beneath
   for (let s = 0; s < scene.shelves; s++) {
     const sy = oy + 120 + s * 78;
+    ctx.fillStyle = 'rgba(90,55,20,0.20)';
+    ctx.fillRect(ox + 26, sy + 10, PANEL_W - 44, 8);
     ctx.fillStyle = '#8a5a2b';
     ctx.fillRect(ox + 20, sy, PANEL_W - 40, 9);
+    ctx.fillStyle = '#c98a4b';
+    ctx.fillRect(ox + 20, sy, PANEL_W - 40, 3);
     ctx.fillStyle = '#6e451f';
     ctx.fillRect(ox + 44, sy + 9, 10, 14);
     ctx.fillRect(ox + PANEL_W - 54, sy + 9, 10, 14);
   }
-  // rug with rings
-  ctx.fillStyle = scene.rug;
-  ctx.beginPath(); ctx.ellipse(ox + PANEL_W / 2, oy + PANEL_H - 34, 210, 30, 0, 0, 7); ctx.fill();
+  // sideboard the mid row stands on (2-shelf scenes fill the wall gap)
+  if (scene.shelves < 3) {
+    const by = oy + 296;
+    ctx.fillStyle = 'rgba(90,55,20,0.22)';
+    ctx.fillRect(ox + 24, by + 24, PANEL_W - 40, 7);
+    ctx.fillStyle = '#d9a05b';
+    rr(ctx, ox + 18, by, PANEL_W - 36, 26, 5); ctx.fill();
+    ctx.fillStyle = '#eec27f';
+    ctx.fillRect(ox + 18, by, PANEL_W - 36, 4);
+    ctx.strokeStyle = 'rgba(70,45,15,0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(ox + 40, by + 8, 120, 13);
+    ctx.strokeRect(ox + 200, by + 8, 120, 13);
+    ctx.strokeRect(ox + 360, by + 8, 120, 13);
+    ctx.fillStyle = '#f7d154';
+    ctx.beginPath(); ctx.arc(ox + 100, by + 15, 3.5, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(ox + 260, by + 15, 3.5, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(ox + 420, by + 15, 3.5, 0, 7); ctx.fill();
+  }
+  // rug with rings + diamond pattern
+  ctx.fillStyle = shadeHex(scene.rug, 1.12);
+  ctx.beginPath(); ctx.ellipse(ox + PANEL_W / 2, oy + PANEL_H - 34, 216, 31, 0, 0, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.55)';
   ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.ellipse(ox + PANEL_W / 2, oy + PANEL_H - 34, 150, 19, 0, 0, 7); ctx.stroke();
-  // hanging lamp
+  ctx.beginPath(); ctx.ellipse(ox + PANEL_W / 2, oy + PANEL_H - 34, 152, 19, 0, 0, 7); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(ox + PANEL_W / 2, oy + PANEL_H - 34, 92, 11, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  for (let i = -2; i <= 2; i++) {
+    ctx.save();
+    ctx.translate(ox + PANEL_W / 2 + i * 44, oy + PANEL_H - 34);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillRect(-4, -4, 8, 8);
+    ctx.restore();
+  }
+  // hanging lamp with shade cone (v2: tighter glow, less wash)
   ctx.strokeStyle = INK; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(ox + PANEL_W - 70, oy); ctx.lineTo(ox + PANEL_W - 70, oy + 26); ctx.stroke();
-  ctx.fillStyle = '#f7d154';
-  ctx.beginPath(); ctx.arc(ox + PANEL_W - 70, oy + 36, 13, 0, 7); ctx.fill();
-  ctx.fillStyle = 'rgba(255,240,180,0.4)';
-  ctx.beginPath(); ctx.arc(ox + PANEL_W - 70, oy + 36, 30, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(ox + PANEL_W - 70, oy); ctx.lineTo(ox + PANEL_W - 70, oy + 24); ctx.stroke();
+  ctx.fillStyle = '#f2a541';
+  ctx.beginPath();
+  ctx.moveTo(ox + PANEL_W - 88, oy + 40); ctx.lineTo(ox + PANEL_W - 78, oy + 24);
+  ctx.lineTo(ox + PANEL_W - 62, oy + 24); ctx.lineTo(ox + PANEL_W - 52, oy + 40);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffe9a3';
+  ctx.beginPath(); ctx.arc(ox + PANEL_W - 70, oy + 42, 7, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,240,180,0.20)';
+  ctx.beginPath(); ctx.arc(ox + PANEL_W - 70, oy + 42, 24, 0, 7); ctx.fill();
+}
+
+// Backgrounds are static per room: render once to an offscreen canvas
+// and blit per frame (keeps the layered v2 background inside budget).
+const bgCache = new Map();
+function drawSceneBackgroundCached(ctx, scene, ox, oy, seedText) {
+  if (typeof document === 'undefined') {
+    drawSceneBackground(ctx, scene, ox, oy, seedText);
+    return;
+  }
+  const key = scene.id + '|' + seedText;
+  let c = bgCache.get(key);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = PANEL_W; c.height = PANEL_H;
+    drawSceneBackground(c.getContext('2d'), scene, 0, 0, seedText);
+    bgCache.set(key, c);
+  }
+  ctx.drawImage(c, ox, oy);
 }
 
 function drawPanelObjects(ctx, game, ox, oy, isRight, now) {
@@ -146,8 +250,19 @@ function drawPanelObjects(ctx, game, ox, oy, isRight, now) {
       if (ch && ch.kind === 'muncul') visible = false;
     }
     if (!visible) continue;
+    // v2 depth: contact shadow under standing objects, drop shadow
+    // for wall items — separates pale objects from the wall
     ctx.save();
     ctx.globalAlpha = alpha;
+    if (o.zone === 'wall') {
+      ctx.fillStyle = 'rgba(38,50,56,0.18)';
+      rr(ctx, ox + x + 4, oy + y + 5, w, h, 8); ctx.fill();
+    } else {
+      ctx.fillStyle = 'rgba(70,45,15,0.20)';
+      ctx.beginPath();
+      ctx.ellipse(ox + x + w / 2, oy + y + h - 2, w * 0.42, 6, 0, 0, 7);
+      ctx.fill();
+    }
     if (rot) {
       ctx.translate(ox + x + w / 2, oy + y + h / 2);
       ctx.rotate((rot * Math.PI) / 180);
@@ -164,16 +279,16 @@ function drawMarkers(ctx, game, ox, oy, now) {
     const o = game.objects[m.objectId];
     const cx = ox + o.x + o.w / 2, cy = oy + o.y + o.h / 2;
     const pop = Math.min(1, (now - m.at) * 4);
-    const r = 30 * (0.6 + 0.4 * pop);
+    const r = 33 * (0.6 + 0.4 * pop);
     ctx.strokeStyle = '#1db954';
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 6;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.9)';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(cx, cy, r - 4, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r - 5, 0, 7); ctx.stroke();
     ctx.fillStyle = '#1db954';
-    ctx.beginPath(); ctx.arc(cx + r * 0.72, cy - r * 0.72, 8, 0, 7); ctx.fill();
-    text(ctx, '✓', cx + r * 0.72, cy - r * 0.7, 11, '#ffffff', 'center');
+    ctx.beginPath(); ctx.arc(cx + r * 0.72, cy - r * 0.72, 9, 0, 7); ctx.fill();
+    text(ctx, '✓', cx + r * 0.72, cy - r * 0.7, 12, '#ffffff', 'center');
   }
 }
 
@@ -186,13 +301,16 @@ function drawChangeWarnings(ctx, game, ox, oy, now) {
     const o = game.objects[c.objectId];
     const cx = ox + o.x + o.w / 2, cy = oy + o.y + o.h / 2;
     ctx.strokeStyle = '#e05b4f';
-    ctx.lineWidth = 4;
-    ctx.setLineDash([8, 6]);
-    ctx.beginPath(); ctx.arc(cx, cy, 34, 0, 7); ctx.stroke();
+    ctx.lineWidth = 6;
+    ctx.setLineDash([10, 7]);
+    ctx.beginPath(); ctx.arc(cx, cy, 38, 0, 7); ctx.stroke();
     ctx.setLineDash([]);
+    const pillY = Math.max(oy + 6, cy - 66);
     ctx.fillStyle = '#e05b4f';
-    rr(ctx, cx - 26, cy - 58, 52, 20, 6); ctx.fill();
-    text(ctx, left.toFixed(1) + 's', cx, cy - 48, 13, '#ffffff', 'center');
+    rr(ctx, cx - 31, pillY, 62, 24, 7); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+    rr(ctx, cx - 31, pillY, 62, 24, 7); ctx.stroke();
+    text(ctx, left.toFixed(1) + 's', cx, pillY + 12, 15, '#ffffff', 'center');
   }
   // hint pulse
   if (now < game.hintPulseUntil && game.hintObjectId >= 0) {
@@ -216,17 +334,17 @@ export function drawHunt(ctx, game, now) {
   text(ctx, game.scene.nameId + ' (' + game.scene.nameEn + ') — ' + game.diff.nameId, 24, 48, 14, '#cfe3f5', 'left');
   // timer
   ctx.fillStyle = game.timeLeft < 20 ? '#e05b4f' : '#ffd94d';
-  rr(ctx, 520, 8, 150, 48, 10); ctx.fill();
-  text(ctx, '⏰ ' + fmtTime(game.timeLeft), 595, 32, 26, INK, 'center');
+  rr(ctx, 515, 7, 160, 50, 10); ctx.fill();
+  text(ctx, '⏰ ' + fmtTime(game.timeLeft), 595, 32, 28, INK, 'center');
   // score + streak
-  text(ctx, 'SKOR / SCORE ' + game.score, 700, 22, 18, '#ffffff', 'left');
+  text(ctx, 'SKOR / SCORE ' + game.score, 700, 22, 19, '#ffffff', 'left');
   ctx.fillStyle = game.multiplier > 1 ? '#1db954' : '#546e7a';
-  rr(ctx, 700, 34, 190, 24, 8); ctx.fill();
-  text(ctx, 'RANTAI x' + game.multiplier + ' / STREAK', 795, 46, 14, '#ffffff', 'center');
+  rr(ctx, 700, 34, 198, 25, 8); ctx.fill();
+  text(ctx, 'RANTAI x' + game.multiplier + ' / STREAK', 799, 46, 15, '#ffffff', 'center');
   // chain pips
   for (let i = 0; i < 5; i++) {
     ctx.fillStyle = i < game.streak ? '#ffd94d' : 'rgba(255,255,255,0.25)';
-    ctx.beginPath(); ctx.arc(910 + i * 22, 46, 8, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(916 + i * 23, 46, 9, 0, 7); ctx.fill();
   }
   text(ctx, game.mode === 'endless' ? 'ENDLESS' : game.mode === 'daily' ? 'DAILY BERUBAH' : 'KAMPANYE / CAMPAIGN', 1256, 22, 15, '#cfe3f5', 'right');
   text(ctx, 'Kunci / Keys ' + game.keysEarned.length + '/3', 1256, 46, 14, '#ffd94d', 'right');
@@ -235,29 +353,34 @@ export function drawHunt(ctx, game, now) {
   const revertIn = nextRevertIn(game, now);
   const urgent = revertIn <= 3;
   ctx.fillStyle = urgent ? '#e05b4f' : '#f2a541';
-  rr(ctx, 390, 66, 500, 34, 10); ctx.fill();
-  text(ctx, 'BERUBAH DALAM ' + revertIn.toFixed(1) + 's — temukan sebelum kembali!', 640, 80, 17, INK, 'center');
+  rr(ctx, 370, 64, 540, 42, 11); ctx.fill();
+  text(ctx, 'BERUBAH DALAM ' + revertIn.toFixed(1) + 's — temukan sebelum kembali!', 640, 81, 20, INK, 'center');
   // countdown bar
   const frac = Math.max(0, Math.min(1, revertIn / game.diff.lifeSec));
   ctx.fillStyle = 'rgba(38,50,56,0.25)';
-  rr(ctx, 410, 92, 460, 5, 3); ctx.fill();
+  rr(ctx, 395, 97, 490, 6, 3); ctx.fill();
   ctx.fillStyle = INK;
-  rr(ctx, 410, 92, 460 * frac, 5, 3); ctx.fill();
+  rr(ctx, 395, 97, 490 * frac, 6, 3); ctx.fill();
 
   // panel labels
-  text(ctx, 'RUMAH ASLI / ORIGINAL', LEFT_X + PANEL_W / 2, PANEL_Y - 8, 15, '#cfe3f5', 'center');
-  text(ctx, 'RUMAH BERUBAH / CHANGED', RIGHT_X + PANEL_W / 2, PANEL_Y - 8, 15, '#ffd94d', 'center');
+  text(ctx, 'RUMAH ASLI / ORIGINAL', LEFT_X + PANEL_W / 2, PANEL_Y - 8, 16, '#cfe3f5', 'center');
+  text(ctx, 'RUMAH BERUBAH / CHANGED', RIGHT_X + PANEL_W / 2, PANEL_Y - 8, 16, '#ffd94d', 'center');
 
   // panels
   for (const [ox, isRight] of [[LEFT_X, false], [RIGHT_X, true]]) {
     ctx.save();
     rr(ctx, ox, PANEL_Y, PANEL_W, PANEL_H, 10);
     ctx.clip();
-    drawSceneBackground(ctx, game.scene, ox, PANEL_Y, game.room.seedText);
+    drawSceneBackgroundCached(ctx, game.scene, ox, PANEL_Y, game.room.seedText);
     drawPanelObjects(ctx, game, ox, PANEL_Y, isRight, now);
     ctx.restore();
+    if (game.room.boss) {
+      ctx.strokeStyle = '#d1495b';
+      ctx.lineWidth = 6;
+      rr(ctx, ox - 3, PANEL_Y - 3, PANEL_W + 6, PANEL_H + 6, 12); ctx.stroke();
+    }
     ctx.strokeStyle = '#ffd94d';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 4;
     rr(ctx, ox, PANEL_Y, PANEL_W, PANEL_H, 10); ctx.stroke();
   }
   drawMarkers(ctx, game, LEFT_X, PANEL_Y, now);
@@ -269,9 +392,9 @@ export function drawHunt(ctx, game, now) {
   ctx.fillRect(0, 592, VIEW_W, VIEW_H - 592);
   const remaining = game.total - game.found;
   ctx.fillStyle = '#ffd94d';
-  rr(ctx, 24, 604, 250, 52, 10); ctx.fill();
-  text(ctx, 'SISA ' + remaining + '/' + game.total + ' PERUBAHAN', 149, 622, 18, INK, 'center');
-  text(ctx, 'LEFT ' + remaining + ' CHANGES', 149, 644, 12, INK, 'center');
+  rr(ctx, 24, 602, 254, 56, 10); ctx.fill();
+  text(ctx, 'SISA ' + remaining + '/' + game.total + ' PERUBAHAN', 151, 622, 20, INK, 'center');
+  text(ctx, 'LEFT ' + remaining + ' CHANGES', 151, 645, 13, INK, 'center');
   // progress segments
   for (let i = 0; i < game.total; i++) {
     ctx.fillStyle = i < game.found ? '#1db954' : 'rgba(255,255,255,0.22)';
@@ -298,15 +421,15 @@ export function drawHunt(ctx, game, now) {
 
   if (now < game.messageUntil && game.message) {
     ctx.fillStyle = 'rgba(29,42,56,0.95)';
-    rr(ctx, 390, 580, 500, 30, 10); ctx.fill();
+    rr(ctx, 390, 578, 500, 32, 10); ctx.fill();
     ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 2;
-    rr(ctx, 390, 580, 500, 30, 10); ctx.stroke();
-    text(ctx, game.message, 640, 595, 16, '#ffd94d', 'center');
+    rr(ctx, 390, 578, 500, 32, 10); ctx.stroke();
+    text(ctx, game.message, 640, 594, 17, '#ffd94d', 'center');
   }
   if (game.room.boss) {
     ctx.fillStyle = '#d1495b';
-    rr(ctx, 1030, 66, 220, 34, 10); ctx.fill();
-    text(ctx, '★ RUMAH TERAKHIR ★', 1140, 83, 16, '#ffffff', 'center');
+    rr(ctx, 1024, 64, 232, 42, 11); ctx.fill();
+    text(ctx, '★ RUMAH TERAKHIR ★', 1140, 85, 17, '#ffffff', 'center');
   }
 }
 
@@ -347,8 +470,12 @@ export function drawCampaign(ctx, progress, now) {
     const col = i % 6, row = Math.floor(i / 6);
     const x = 70 + col * 196, y = 100 + row * 88;
     const done = progress.done[room.index];
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    rr(ctx, x + 3, y + 4, 176, 72, 10); ctx.fill();
     ctx.fillStyle = room.boss ? '#d1495b' : done ? '#1db954' : '#37506b';
     rr(ctx, x, y, 176, 72, 10); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    rr(ctx, x, y, 176, 20, 10); ctx.fill();
     const scene = SCENES[room.sceneIndex];
     text(ctx, (i + 1) + '. ' + scene.nameId, x + 88, y + 20, 14, '#ffffff', 'center');
     text(ctx, DIFFICULTIES[room.diffIndex].nameId + ' • ' + room.changes + ' perubahan', x + 88, y + 42, 12, '#e8f4ff', 'center');
@@ -368,8 +495,12 @@ export function drawKeys(ctx, progress, now) {
   rooms.forEach((room, i) => {
     const col = i % 9, row = Math.floor(i / 9);
     const x = 60 + col * 132, y = 100 + row * 104;
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    rr(ctx, x + 3, y + 4, 116, 88, 10); ctx.fill();
     ctx.fillStyle = '#37506b';
     rr(ctx, x, y, 116, 88, 10); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    rr(ctx, x, y, 116, 18, 10); ctx.fill();
     text(ctx, SCENES[room.sceneIndex].nameId, x + 58, y + 18, 11, '#ffffff', 'center');
     text(ctx, DIFFICULTIES[room.diffIndex].nameId, x + 58, y + 34, 11, '#cfe3f5', 'center');
     KEY_KINDS.forEach((k, ki) => {

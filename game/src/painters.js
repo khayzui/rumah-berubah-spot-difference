@@ -37,8 +37,8 @@ export const PAINTERS = {
     ctx.moveTo(x + w * 0.22, y + h * 0.48); ctx.lineTo(x + w * 0.36, y + h * 0.05);
     ctx.lineTo(x + w * 0.64, y + h * 0.05); ctx.lineTo(x + w * 0.78, y + h * 0.48);
     ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(255,236,170,0.55)';
-    ctx.beginPath(); ctx.arc(x + w * 0.5, y + h * 0.5, w * 0.42, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,236,170,0.30)';
+    ctx.beginPath(); ctx.arc(x + w * 0.5, y + h * 0.5, w * 0.34, 0, 7); ctx.fill();
   },
   tanaman(ctx, x, y, w, h, c) {
     ctx.fillStyle = shade(c, 0.75); ctx.beginPath();
@@ -198,7 +198,10 @@ export const PAINTERS = {
     ctx.fillStyle = '#f7d154'; ctx.beginPath(); ctx.arc(x + w * 0.5, y + h * 0.68, w * 0.05, 0, 7); ctx.fill();
   },
   piring(ctx, x, y, w, h, c) {
+    ctx.fillStyle = 'rgba(70,45,15,0.22)'; ctx.beginPath(); ctx.ellipse(x + w * 0.5, y + h * 0.82, w * 0.42, h * 0.1, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#fffdf5'; ctx.beginPath(); ctx.ellipse(x + w * 0.5, y + h * 0.55, w * 0.46, h * 0.3, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = shade(c, 0.75); ctx.lineWidth = Math.max(2, w * 0.045); ctx.beginPath();
+    ctx.ellipse(x + w * 0.5, y + h * 0.55, w * 0.46, h * 0.3, 0, 0, 7); ctx.stroke();
     ctx.strokeStyle = c; ctx.lineWidth = Math.max(2, w * 0.05); ctx.beginPath();
     ctx.ellipse(x + w * 0.5, y + h * 0.55, w * 0.34, h * 0.2, 0, 0, 7); ctx.stroke();
     ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x + w * 0.42, y + h * 0.5, w * 0.09, 0, 7); ctx.fill();
@@ -211,6 +214,9 @@ export const PAINTERS = {
     ctx.fillStyle = c; ctx.beginPath();
     ctx.moveTo(x + w * 0.28, y + h * 0.4); ctx.lineTo(x + w * 0.72, y + h * 0.4);
     ctx.lineTo(x + w * 0.68, y + h * 0.92); ctx.lineTo(x + w * 0.32, y + h * 0.92); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(38,50,56,0.40)'; ctx.lineWidth = Math.max(2, w * 0.04); ctx.beginPath();
+    ctx.moveTo(x + w * 0.24, y + h * 0.1); ctx.lineTo(x + w * 0.76, y + h * 0.1);
+    ctx.lineTo(x + w * 0.68, y + h * 0.95); ctx.lineTo(x + w * 0.32, y + h * 0.95); ctx.closePath(); ctx.stroke();
     ctx.strokeStyle = '#e05b8a'; ctx.lineWidth = Math.max(2, w * 0.05); ctx.beginPath();
     ctx.moveTo(x + w * 0.56, y + h * 0.42); ctx.lineTo(x + w * 0.72, y); ctx.stroke();
   },

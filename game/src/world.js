@@ -24,7 +24,8 @@ export function layoutRoom(room) {
   let ki = 0;
   const nextKind = () => kinds[ki++ % kinds.length];
 
-  // shelf rows: small objects on 2-3 shelves
+  // shelf rows: small objects on 2-3 shelves (v2: larger objects,
+  // wider separation so changes read at thumbnail size)
   const shelfRows = scene.shelves;
   for (let s = 0; s < shelfRows; s++) {
     const y = 120 + s * 78;
@@ -32,17 +33,20 @@ export function layoutRoom(room) {
     for (let i = 0; i < count; i++) {
       objects.push({
         id: objects.length, kind: nextKind(), zone: 'shelf',
-        x: 36 + i * 104 + rngInt(rng, -6, 6), y: y - 46,
-        w: 62, h: 46, color: rngPick(rng, PALETTE),
+        x: 32 + i * 106 + rngInt(rng, -4, 4), y: y - 50,
+        w: 68, h: 50, color: rngPick(rng, PALETTE),
       });
     }
   }
-  // mid row: small standing objects between shelves and furniture
+  // mid row: standing objects on a sideboard (2-shelf scenes) or under
+  // the third shelf (3-shelf scenes), clear of the floor furniture
+  const midY = shelfRows >= 3 ? 284 : 252;
+  const midH = shelfRows >= 3 ? 38 : 44;
   for (let i = 0; i < 6; i++) {
     objects.push({
       id: objects.length, kind: nextKind(), zone: 'mid',
-      x: 28 + i * 88 + rngInt(rng, -5, 5), y: 280,
-      w: 54, h: 36, color: rngPick(rng, PALETTE),
+      x: 30 + i * 88 + rngInt(rng, -3, 3), y: midY,
+      w: 70, h: midH, color: rngPick(rng, PALETTE),
     });
   }
   // floor row: furniture
@@ -51,17 +55,17 @@ export function layoutRoom(room) {
   for (let i = 0; i < 4; i++) {
     objects.push({
       id: objects.length, kind: shuffledFloor[i], zone: 'floor',
-      x: 30 + i * 132, y: 318, w: 104, h: 92, color: rngPick(rng, PALETTE),
+      x: 30 + i * 132, y: 322, w: 104, h: 88, color: rngPick(rng, PALETTE),
     });
   }
   // wall items + rug items
-  objects.push({ id: objects.length, kind: 'jam', zone: 'wall', x: 452, y: 26, w: 62, h: 62, color: rngPick(rng, PALETTE) });
-  objects.push({ id: objects.length, kind: 'lukisan', zone: 'wall', x: 40, y: 22, w: 84, h: 62, color: rngPick(rng, PALETTE) });
-  objects.push({ id: objects.length, kind: 'kucing', zone: 'rug', x: 238, y: 392, w: 78, h: 52, color: rngPick(rng, PALETTE) });
-  objects.push({ id: objects.length, kind: nextKind(), zone: 'rug', x: 360, y: 398, w: 56, h: 44, color: rngPick(rng, PALETTE) });
-  objects.push({ id: objects.length, kind: 'lukisan', zone: 'wall', x: 372, y: 22, w: 64, h: 48, color: rngPick(rng, PALETTE) });
-  objects.push({ id: objects.length, kind: nextKind(), zone: 'wall', x: 140, y: 26, w: 48, h: 48, color: rngPick(rng, PALETTE) });
-  objects.push({ id: objects.length, kind: nextKind(), zone: 'rug', x: 120, y: 402, w: 52, h: 40, color: rngPick(rng, PALETTE) });
+  objects.push({ id: objects.length, kind: 'jam', zone: 'wall', x: 452, y: 12, w: 58, h: 58, color: rngPick(rng, PALETTE) });
+  objects.push({ id: objects.length, kind: 'lukisan', zone: 'wall', x: 36, y: 16, w: 92, h: 54, color: rngPick(rng, PALETTE) });
+  objects.push({ id: objects.length, kind: 'kucing', zone: 'rug', x: 234, y: 396, w: 84, h: 56, color: rngPick(rng, PALETTE) });
+  objects.push({ id: objects.length, kind: nextKind(), zone: 'rug', x: 356, y: 400, w: 62, h: 48, color: rngPick(rng, PALETTE) });
+  objects.push({ id: objects.length, kind: 'lukisan', zone: 'wall', x: 370, y: 16, w: 72, h: 50, color: rngPick(rng, PALETTE) });
+  objects.push({ id: objects.length, kind: nextKind(), zone: 'wall', x: 130, y: 14, w: 52, h: 52, color: rngPick(rng, PALETTE) });
+  objects.push({ id: objects.length, kind: nextKind(), zone: 'rug', x: 116, y: 402, w: 60, h: 46, color: rngPick(rng, PALETTE) });
   return { scene, objects };
 }
 
